@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <title>JustChords – Song Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    :root {
+      --bg: #030617;
+      --bg2: #0a0f28;
+      --bg3: #06081c;
+      --accent: #4cc9f0;
+      --accent2: #4361ee;
+      --text: #f7f7ff;
+      --muted: #9ca3c9;
+      --border: #202548;
+      --danger: #ff4d6a;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #151b3c 0, #020414 45%, #00010a 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100vh;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      background: linear-gradient(180deg, #050716, #020309);
+      border-left: 1px solid #05081f;
+      border-right: 1px solid #05081f;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 900px) {
+      body { padding: 12px 0; }
+      .phone-frame {
+        max-height: 900px;
+        border-radius: 26px;
+        box-shadow:
+          0 0 0 1px rgba(83, 104, 230, 0.25),
+          0 30px 80px rgba(0, 0, 0, 0.9);
+        overflow: hidden;
+      }
+    }
+
+    .app-header {
+      padding: 10px 16px;
+      padding-top: 18px;
+      background: linear-gradient(180deg, #05071b 0, #050716 60%, #040510 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .app-header-main { display: flex; flex-direction: column; gap: 2px; }
+    .app-sub {
+      font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.22em; color: var(--accent);
+    }
+    .app-title { font-size: 18px; font-weight: 600; }
+
+    .app-badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(76,201,240,0.4);
+      background: rgba(7, 12, 38, 0.9);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .app-content {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 4px;
+      gap: 8px;
+    }
+
+    .screen {
+      flex: 1;
+      min-height: 0;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at top, #111633, #050615);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen.active { display: flex; }
+
+    .screen-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(34, 41, 86, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .screen-title { font-size: 14px; font-weight: 500; }
+    .screen-subtitle { font-size: 11px; color: var(--muted); }
+
+    .screen-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .field-label { color: var(--muted); font-size: 11px; }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #050716;
+      color: var(--text);
+      padding: 7px 9px;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .textarea {
+      min-height: 160px;
+      resize: vertical;
+      white-space: pre-wrap;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(76,201,240,0.2);
+    }
+
+    button { font-family: inherit; cursor: pointer; border: none; }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #050716;
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      border-color: rgba(67,97,238,0.8);
+      color: #01030a;
+      font-weight: 500;
+    }
+
+    .btn-ghost {
+      background: rgba(5, 7, 25, 0.9);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-danger {
+      border-color: rgba(255,77,106,0.6);
+      color: var(--danger);
+      background: rgba(45, 8, 18, 0.7);
+    }
+
+    .btn-icon { width: 30px; padding-inline: 0; }
+    .btn:active { transform: translateY(1px); }
+
+    .tabbar {
+      height: 52px;
+      border-top: 1px solid rgba(24, 30, 69, 0.9);
+      background: linear-gradient(180deg, #05071b 0, #03030f 80%);
+      display: flex;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .tab-btn span { font-size: 15px; }
+    .tab-btn.active {
+      color: var(--accent);
+      background: radial-gradient(circle at top, rgba(76,201,240,0.12), transparent 65%);
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .search-input {
+      flex: 1;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #050716;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(76,201,240,0.22);
+    }
+
+    .pill {
+      font-size: 10px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid rgba(47, 54, 100, 0.9);
+      color: var(--muted);
+      background: rgba(4, 6, 22, 0.9);
+    }
+
+    .song-card {
+      border-radius: 12px;
+      border: 1px solid rgba(32, 37, 72, 0.9);
+      background: radial-gradient(circle at top left, rgba(92, 117, 255, 0.14), rgba(5, 6, 21, 0.9));
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .song-card-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .song-title { font-size: 14px; font-weight: 500; }
+
+    .song-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .song-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .tag-chip {
+      font-size: 10px;
+      border-radius: 999px;
+      padding: 2px 6px;
+      color: #01010a;
+      background: #4cc9f0;
+      border: 1px solid rgba(1, 8, 25, 0.6);
+    }
+    .tag-chip.green { background: #22c55e; }
+    .tag-chip.orange { background: #fb923c; }
+    .tag-chip.red { background: #ef4444; }
+    .tag-chip.purple { background: #a855f7; }
+    .tag-chip.blue { background: #38bdf8; }
+    .tag-chip.white { background: #f9fafb; }
+
+    .toolbar-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .small-text { font-size: 10px; color: var(--muted); }
+
+    .player-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .meta-chip {
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid rgba(38, 45, 94, 0.9);
+      background: rgba(4, 6, 24, 0.9);
+    }
+
+    .player-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+    .song-view {
+      flex: 1;
+      min-height: 0;
+      margin-top: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(28, 34, 80, 0.9);
+      background: radial-gradient(circle at top, #121735, #050514);
+      padding: 8px 10px;
+      overflow-y: auto;
+      font-family: "Menlo", "SF Mono", Consolas, monospace;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .song-view pre { margin: 0; white-space: pre-wrap; }
+    .chord-line { color: #4cc9f0; font-weight: 500; }
+    .lyric-line { color: #f7f7ff; }
+
+    .tools-group {
+      border-radius: 12px;
+      border: 1px solid rgba(34, 41, 92, 0.9);
+      background: radial-gradient(circle at top, rgba(76,201,240,0.06), rgba(6, 7, 26, 0.96));
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tools-title { font-size: 13px; font-weight: 500; }
+    .tools-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .slider { flex: 1; }
+
+    input[type="range"] { width: 100%; }
+
+    .metronome-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(76,201,240,0.4);
+      box-shadow: 0 0 0 0 rgba(76,201,240,0.6);
+      transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.05s ease;
+    }
+
+    .metronome-circle.active {
+      background: #4cc9f0;
+      box-shadow: 0 0 15px 3px rgba(76,201,240,0.7);
+      transform: scale(1.05);
+    }
+
+    .setlist-card {
+      border-radius: 12px;
+      border: 1px solid rgba(37, 43, 88, 0.9);
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.08), rgba(5, 5, 22, 0.98));
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .setlist-name { font-weight: 500; }
+    .setlist-count { font-size: 11px; color: var(--muted); }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .toggle-label { display: flex; flex-direction: column; gap: 2px; }
+    .toggle-title { font-weight: 500; }
+    .toggle-desc { font-size: 11px; color: var(--muted); }
+
+    .fs-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #0f1847, #02040d);
+      display: none;
+      flex-direction: column;
+      z-index: 9999;
+    }
+
+    .fs-overlay.active { display: flex; }
+
+    .fs-topbar {
+      padding: 6px 12px;
+      border-bottom: 1px solid rgba(32, 39, 85, 0.9);
+      background: rgba(2, 3, 16, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fs-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .fs-title { font-size: 16px; font-weight: 600; }
+    .fs-sub { font-size: 11px; color: var(--muted); }
+
+    .fs-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .fs-body {
+      flex: 1;
+      min-height: 0;
+      padding: 8px 10px 10px;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .fs-page {
+      width: 100%;
+      max-width: 960px;
+      border-radius: 14px;
+      border: 1px solid rgba(40, 49, 110, 0.9);
+      background: radial-gradient(circle at top left, #141a4a, #050516);
+      padding: 10px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .fs-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .fs-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fs-chip {
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(57, 71, 150, 0.9);
+      background: rgba(2, 5, 22, 0.94);
+    }
+
+    .fs-song-body {
+      flex: 1;
+      min-height: 0;
+      margin-top: 8px;
+      font-family: "Menlo", "SF Mono", Consolas, monospace;
+      line-height: 1.8;
+      overflow-y: auto;
+    }
+
+    .fs-song-body pre { margin: 0; white-space: pre-wrap; }
+    .fs-chord-line { color: #4cc9f0; font-weight: 500; }
+    .fs-lyric-line { color: #ffffff; }
+
+    .fs-footer {
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .phone-frame,
+      .fs-overlay { box-shadow: none; border-radius: 0; }
+      .screen,
+      .fs-page { border-radius: 0; border: none; }
+      .tabbar,
+      .app-header,
+      .tools-group,
+      .screen-header { display: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone-frame">
+    <header class="app-header">
+      <div class="app-header-main">
+        <div class="app-sub">JUSTCHORDS</div>
+        <div class="app-title">Vaša digitálna knižnica piesní</div>
+      </div>
+      <div class="app-badge">Local + JSON „cloud“</div>
+    </header>
+
+    <main class="app-content">
+      <!-- LIBRARY -->
+      <section class="screen active" id="screen-library">
+        <div class="screen-header">
+          <div>
+            <div class="screen-title">Knižnica</div>
+            <div class="screen-subtitle" id="libraryCountLabel">0 piesní</div>
+          </div>
+          <button class="btn btn-primary" id="btnNewSong-mini">+ Nová</button>
+        </div>
+        <div class="screen-body">
+          <div class="search-bar">
+            <input id="searchInput" class="search-input" type="text" placeholder="Song, tag alebo autor…">
+            <span class="pill" id="libraryFilterPill">All</span>
+          </div>
+          <div id="songList"></div>
+        </div>
+      </section>
+
+      <!-- SONG -->
+      <section class="screen" id="screen-song">
+        <div class="screen-header">
+          <div>
+            <div class="screen-title" id="songScreenTitle">Nová pieseň</div>
+            <div class="screen-subtitle" id="songScreenSubtitle">Ulož a potom hraj vo fullscreen režime.</div>
+          </div>
+          <button class="btn btn-primary" id="btnSaveSongHeader">💾 Uložiť</button>
+        </div>
+
+        <div class="screen-body" id="songScreenBody">
+          <div class="field-group">
+            <span class="field-label">Názov piesne</span>
+            <input id="titleInput" class="input" type="text" placeholder="Let It Be">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Autor / Interpret</span>
+            <input id="artistInput" class="input" type="text" placeholder="The Beatles">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Kľúč (tonalita)</span>
+            <input id="keyInput" class="input" type="text" placeholder="C, G, Em…">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Tempo (BPM – voliteľné)</span>
+            <input id="bpmInput" class="input" type="number" min="30" max="260" placeholder="72">
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Tagy (oddeľ čiarkou)</span>
+            <input id="tagsInput" class="input" type="text" placeholder="worship, svadba, pomalé…">
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Farba tagov</span>
+            <select id="tagColorSelect" class="select">
+              <option value="blue">Modrá</option>
+              <option value="green">Zelená</option>
+              <option value="orange">Oranžová</option>
+              <option value="red">Červená</option>
+              <option value="purple">Fialová</option>
+              <option value="white">Biela</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Text + akordy</span>
+            <textarea id="lyricsInput" class="textarea"
+              placeholder="C              G
+When I find myself in times of trouble,
+Am         F
+Mother Mary comes to me
+C                G
+Speaking words of wisdom, let it be"></textarea>
+          </div>
+
+          <div class="toolbar-row">
+            <button class="btn btn-ghost" id="btnTransposeDown">♭ Transpose -1</button>
+            <button class="btn btn-ghost" id="btnTransposeUp">♯ Transpose +1</button>
+            <button class="btn btn-ghost" id="btnPreviewSong">👁 Náhľad / Hrať</button>
+          </div>
+
+          <div class="toolbar-row" style="margin-top:4px;">
+            <button class="btn btn-danger" id="btnDeleteSong" style="display:none;">Zmazať pieseň</button>
+            <span class="small-text" id="editorStatus">Nová pieseň (ešte neuložená).</span>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(34,41,92,0.8);margin:6px 0;">
+
+          <div class="player-meta">
+            <span class="meta-chip" id="viewerTitleChip">(bez názvu)</span>
+            <span class="meta-chip" id="viewerArtistChip"></span>
+            <span class="meta-chip" id="viewerKeyChip"></span>
+            <span class="meta-chip" id="viewerBpmChip"></span>
+          </div>
+
+          <div class="player-toolbar">
+            <button class="btn btn-primary" id="btnOpenFullscreen">⛶ Fullscreen</button>
+            <button class="btn btn-ghost btn-icon" id="btnFontMinus">A-</button>
+            <button class="btn btn-ghost btn-icon" id="btnFontPlus">A+</button>
+            <button class="btn btn-ghost" id="btnProjectLyrics">📽 Lyrics only</button>
+          </div>
+
+          <div class="song-view" id="songView" data-font-size="15">
+            <pre id="songViewPre"><span style="color:#9ca3c9;">Text piesne (náhľad) – po uložení a výbere v knižnici sa používa aj v setlistoch a fullscreen móde.</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETLISTS -->
+      <section class="screen" id="screen-setlists">
+        <div class="screen-header">
+          <div>
+            <div class="screen-title">Setlisty</div>
+            <div class="screen-subtitle">Vyber piesne pre koncert / bohoslužbu.</div>
+          </div>
+          <button class="btn btn-primary" id="btnNewSetlist">+ Setlist</button>
+        </div>
+        <div class="screen-body">
+          <div class="field-group">
+            <span class="field-label">Aktuálny setlist</span>
+            <select id="setlistSelect" class="select"></select>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Názov setlistu</span>
+            <input id="setlistNameInput" class="input" type="text" placeholder="Nedeľná chvála, Svadba J+M…">
+          </div>
+
+          <div class="small-text">Zaškrtni piesne, ktoré majú byť v setliste:</div>
+          <div id="setlistSongsContainer"></div>
+
+          <div class="toolbar-row">
+            <button class="btn btn-primary" id="btnSaveSetlist">💾 Uložiť setlist</button>
+            <button class="btn btn-danger" id="btnDeleteSetlist">Zmazať</button>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(34,41,92,0.8);margin:6px 0;">
+          <div id="setlistPreviewContainer"></div>
+        </div>
+      </section>
+
+      <!-- TOOLS (Metronóm, Autoscroll, Bible, Export, EAR demo) -->
+      <section class="screen" id="screen-tools">
+        <div class="screen-header">
+          <div>
+            <div class="screen-title">Nástroje </div>
+            <div class="screen-subtitle">Metronóm, autoscroll, export, EAR.</div>
+          </div>
+          <button class="btn btn-ghost" id="btnGoFeatures">⭐ Features</button>
+        </div>
+        <div class="screen-body">
+          <!-- Metronóm -->
+          <div class="tools-group" id="toolsMetronomeBlock">
+            <div class="tools-title">Metronóm</div>
+            <div class="tools-row">
+              <div class="metronome-circle" id="metronomeCircle"></div>
+              <input id="metronomeBpmInput" class="input" type="number" min="30" max="260" value="100" style="max-width:90px;">
+              <button class="btn btn-primary" id="btnMetronomeToggle">▶ Štart</button>
+            </div>
+            <div class="small-text">Vizual + jemný klik podľa BPM.</div>
+          </div>
+
+          <!-- Autoscroll nastavenie -->
+          <div class="tools-group" id="toolsAutoscrollBlock">
+            <div class="tools-title">Autoscroll</div>
+            <div class="tools-row">
+              <span class="small-text">Rýchlosť:</span>
+              <input id="scrollSpeedRange" class="slider" type="range" min="0" max="100" value="35">
+              <span class="small-text" id="scrollSpeedLabel">Stred</span>
+            </div>
+            <div class="tools-row">
+              <button class="btn btn-ghost" id="btnAutoScrollToggle">▶ Autoscroll: Vyp.</button>
+              <span class="small-text">Platí pre náhľad aj fullscreen.</span>
+            </div>
+          </div>
+
+          <!-- EAR (analýza tóniny) -->
+          <div class="tools-group" id="toolsEarBlock" style="display:none;">
+            <div class="tools-title">Ear – detekcia tóniny</div>
+            <div class="tools-row">
+              <button class="btn btn-primary" id="btnEarToggle">👂 EAR – Štart</button>
+              <span class="small-text" id="earStatus">Mikrofón vypnutý.</span>
+            </div>
+            <div class="small-text" id="earKeyLabel">
+              Aktuálna tónina: –
+            </div>
+          </div>
+
+          <!-- Biblia -->
+          <div class="tools-group">
+            <div class="tools-title">Biblia (SSV – vlastný JSON)</div>
+
+            <div class="field-group">
+              <span class="field-label">Kniha (napr. Ján, Žalm, Genesis…)</span>
+              <input id="bibleBookInput" class="input" type="text" placeholder="Ján, Mt, Žalm…">
+            </div>
+            <div class="field-group">
+              <span class="field-label">Kapitola</span>
+              <input id="bibleChapterInput" class="input" type="number" min="1" placeholder="3">
+            </div>
+            <div class="field-group">
+              <span class="field-label">Verš</span>
+              <input id="bibleVerseInput" class="input" type="number" min="1" placeholder="16">
+            </div>
+
+            <div class="tools-row">
+              <button class="btn btn-primary" id="btnShowVerse">Zobraziť</button>
+              <button class="btn btn-ghost" id="btnProjectVerse">📽 Projekcia verša</button>
+            </div>
+
+            <div class="tools-row">
+              <button class="btn btn-ghost" id="btnLoadBibleJson">⬆ Nahrať Bibliu (JSON)</button>
+              <input type="file" id="bibleJsonFileInput" accept="application/json" style="display:none;">
+            </div>
+
+            <div class="small-text" id="bibleVerseText">
+              Zadaj knihu, kapitolu, verš. Teraz beží demo SSV (Ján 3,16; Ján 3,17; Žalm 23,1-2). Celú Bibliu vieš nahrať ako JSON.
+            </div>
+          </div>
+
+          <!-- Export do PDF -->
+          <div class="tools-group">
+            <div class="tools-title">Export do PDF</div>
+            <div class="tools-row">
+              <button class="btn btn-primary" id="btnPrintCurrent">🖨 Print / PDF – aktuálna pieseň</button>
+            </div>
+            <div class="small-text">Otvorí čistý hárok s aktuálnou piesňou a spustí „Print“ → vyber „Uložiť ako PDF“.</div>
+          </div>
+
+          <!-- Cloud (JSON) -->
+          <div class="tools-group">
+            <div class="tools-title">JSON „Cloud“</div>
+            <div class="tools-row">
+              <button class="btn btn-primary" id="btnExportJson">⬇ Export JSON</button>
+              <button class="btn btn-ghost" id="btnImportJson">⬆ Import JSON</button>
+              <input type="file" id="jsonFileInput" accept="application/json" style="display:none;">
+            </div>
+            <div class="small-text">Exportuje všetky piesne + setlisty + nastavenia. Importom si to prenesieš na iné zariadenie.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES / SETTINGS -->
+      <section class="screen" id="screen-features">
+        <div class="screen-header">
+          <div>
+            <div class="screen-title">Features</div>
+            <div class="screen-subtitle">Povoliť / zakázať funkcie.</div>
+          </div>
+        </div>
+        <div class="screen-body">
+          <!-- Features panel -->
+          <div class="tools-group">
+            <div class="tools-title">Funkcie</div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Metronome</span>
+                <span class="toggle-desc">Zobraziť metronóm v Tools.</span>
+              </div>
+              <input type="checkbox" id="featMetronomeToggle" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Autoscroll</span>
+                <span class="toggle-desc">Povoliť automatické rolovanie textu.</span>
+              </div>
+              <input type="checkbox" id="featAutoscrollToggle" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Chord preview</span>
+                <span class="toggle-desc">Tap na akord ho „prehrá“ (demo zvuk).</span>
+              </div>
+              <input type="checkbox" id="featChordPreviewToggle" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Lyrics projection</span>
+                <span class="toggle-desc">Povoliť „Lyrics only“ okno.</span>
+              </div>
+              <input type="checkbox" id="featLyricsProjectionToggle" checked>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Audio recorder</span>
+                <span class="toggle-desc">Placeholder – zatiaľ bez reálneho nahrávania.</span>
+              </div>
+              <input type="checkbox" id="featRecorderToggle">
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-label">
+                <span class="toggle-title">Ear</span>
+                <span class="toggle-desc">Analýza tóniny z mikrofónu, zobrazí KEY (G, D, C…)</span>
+              </div>
+              <input type="checkbox" id="featEarToggle">
+            </div>
+
+            <div class="small-text">
+              Prepínače len skryjú/zobrazia príslušné funkcie. Ear používa mikrofón, môže si pýtať povolenie.
+            </div>
+          </div>
+
+          <!-- Reset -->
+          <div class="tools-group">
+            <div class="tools-title">Reset lokálnych dát</div>
+            <button class="btn btn-danger" id="btnResetAll">Vymazať všetky piesne & setlisty</button>
+            <div class="small-text">Ulož si JSON, ak nechceš o prácu prísť. Toto zmaže všetko (LocalStorage).</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab-btn active" data-screen="library">
+        <span>🎵</span>
+        LIBRARY
+      </button>
+      <button class="tab-btn" data-screen="song">
+        <span>🎼</span>
+        SONG
+      </button>
+      <button class="tab-btn" data-screen="setlists">
+        <span>📜</span>
+        SETLISTS
+      </button>
+      <button class="tab-btn" data-screen="tools">
+        <span>🧰</span>
+        TOOLS
+      </button>
+      <button class="tab-btn" data-screen="features">
+        <span>⭐</span>
+        FEATURES
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen overlay -->
+  <div class="fs-overlay" id="fsOverlay">
+    <div class="fs-topbar">
+      <div class="fs-title-wrap">
+        <div class="fs-title" id="fsTitle">(bez názvu)</div>
+        <div class="fs-sub" id="fsSubtitle">Autor • Kľúč • BPM</div>
+      </div>
+      <div class="fs-controls">
+        <button class="btn btn-ghost btn-icon" id="fsFontMinus">A-</button>
+        <button class="btn btn-ghost btn-icon" id="fsFontPlus">A+</button>
+        <button class="btn btn-ghost" id="fsScrollToggle">▶ Autoscroll: Vyp.</button>
+        <button class="btn btn-primary" id="fsCloseBtn">✕ Zavrieť</button>
+      </div>
+    </div>
+
+    <div class="fs-body">
+      <div class="fs-page">
+        <div class="fs-meta">
+          <div class="fs-chip-row">
+            <span class="fs-chip" id="fsKeyChip">Kľúč: –</span>
+            <span class="fs-chip" id="fsBpmChip">BPM: –</span>
+          </div>
+          <div class="fs-chip-row">
+            <span class="fs-chip">JustChords web demo</span>
+          </div>
+        </div>
+        <div class="fs-song-body" id="fsSongBody" data-font-size="22">
+          <pre id="fsPre"><span class="fs-lyric-line">Vyber pieseň zo knižnice a stlač ⛶ Fullscreen…</span></pre>
+        </div>
+        <div class="fs-footer">
+          <span id="fsStatus">Autoscroll: vypnutý</span>
+          <span>ESC alebo „Zavrieť“ pre ukončenie fullscreen.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "justchords_full_demo_v3";
+
+    let songs = [];
+    let setlists = [];
+    let currentSongId = null;
+    let currentSetlistId = null;
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        songs = [
+          {
+            id: "demo_let_it_be",
+            title: "Let It Be",
+            artist: "The Beatles",
+            key: "C",
+            bpm: "72",
+            tagColor: "blue",
+            tags: ["classic", "slow"],
+            lyrics:
+`C              G
+When I find myself in times of trouble,
+Am         F
+Mother Mary comes to me
+C                G
+Speaking words of wisdom, let it be
+F       C       Dm     C
+Speaking words of wisdom, let it be
+
+C              G
+And in my hour of darkness, she is
+Am         F
+standing right in front of me
+C                G
+Speaking words of wisdom, let it be
+F       C       Dm     C
+Speaking words of wisdom, let it be
+
+C       G       Am       F
+Let it be, let it be, let it be, let it be
+C                G
+Whisper words of wisdom, let it be
+F       C       Dm     C
+Whisper words of wisdom, let it be`
+          }
+        ];
+        setlists = [
+          {
+            id: "demo_setlist",
+            name: "Demo setlist",
+            songIds: ["demo_let_it_be"]
+          }
+        ];
+        currentSongId = songs[0].id;
+        currentSetlistId = setlists[0].id;
+        saveData();
+      } else {
+        try {
+          const parsed = JSON.parse(raw);
+          songs = parsed.songs || [];
+          setlists = parsed.setlists || [];
+          currentSongId = songs[0]?.id || null;
+          currentSetlistId = setlists[0]?.id || null;
+        } catch {
+          songs = [];
+          setlists = [];
+        }
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ songs, setlists, bible: bibleData }));
+    }
+
+    function $(id) { return document.getElementById(id); }
+    function createEl(tag, className, parent) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+
+    function isChordLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return false;
+      const tokens = trimmed.split(/\s+/);
+      let chordCount = 0;
+      const chordRegex = /^[A-G][#b]?(m|maj7|m7|sus2|sus4|dim|aug|add9|7|9|11|13)?(\/[A-G][#b]?)?$/;
+      tokens.forEach(t => { if (chordRegex.test(t)) chordCount++; });
+      return chordCount >= 1 && chordCount >= tokens.length * 0.4;
+    }
+
+    function formatLyricsToHtml(lyrics, chordClass, lyricClass) {
+      const lines = (lyrics || "").split(/\r?\n/);
+      return lines.map(line => {
+        if (!line.trim()) return "<br>";
+        const cls = isChordLine(line) ? chordClass : lyricClass;
+        return `<span class="${cls}">${line.replace(/</g,"&lt;")}</span>`;
+      }).join("\n");
+    }
+
+    const CHORDS_SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    const CHORDS_FLAT  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+
+    function transposeChordToken(token, steps) {
+      const m = /^([A-G][b#]?)(.*)$/.exec(token);
+      if (!m) return token;
+      const root = m[1];
+      const rest = m[2] || "";
+      const useFlat = root.includes("b");
+      const scale = useFlat ? CHORDS_FLAT : CHORDS_SHARP;
+      let idx = scale.indexOf(root);
+      if (idx === -1) {
+        const alt = useFlat ? CHORDS_SHARP : CHORDS_FLAT;
+        idx = alt.indexOf(root);
+        if (idx === -1) return token;
+        const ni = (idx + steps + 12) % 12;
+        return alt[ni] + rest;
+      }
+      const ni = (idx + steps + 12) % 12;
+      return scale[ni] + rest;
+    }
+
+    function transposeLine(line, steps) {
+      if (!isChordLine(line)) return line;
+      const tokens = line.split(/(\s+)/);
+      const chordRegex = /^[A-G][#b]?(m|maj7|m7|sus2|sus4|dim|aug|add9|7|9|11|13)?(\/[A-G][#b]?)?$/;
+      return tokens.map(tok => {
+        if (chordRegex.test(tok.trim())) {
+          const parts = tok.trim().split("/");
+          if (parts.length === 2) {
+            const a = transposeChordToken(parts[0], steps);
+            const b = transposeChordToken(parts[1], steps);
+            return tok.replace(tok.trim(), a + "/" + b);
+          } else {
+            const t = transposeChordToken(tok.trim(), steps);
+            return tok.replace(tok.trim(), t);
+          }
+        }
+        return tok;
+      }).join("");
+    }
+
+    function transposeLyrics(lyrics, steps) {
+      const lines = (lyrics || "").split(/\r?\n/);
+      return lines.map(line => transposeLine(line, steps)).join("\n");
+    }
+
+    const screenLibrary = $("screen-library");
+    const screenSong = $("screen-song");
+    const screenSetlists = $("screen-setlists");
+    const screenTools = $("screen-tools");
+    const screenFeatures = $("screen-features");
+    const tabButtons = document.querySelectorAll(".tab-btn");
+
+    const songListEl = $("songList");
+    const libraryCountLabel = $("libraryCountLabel");
+    const searchInput = $("searchInput");
+    const titleInput = $("titleInput");
+    const artistInput = $("artistInput");
+    const keyInput = $("keyInput");
+    const bpmInput = $("bpmInput");
+    const lyricsInput = $("lyricsInput");
+    const tagsInput = $("tagsInput");
+    const tagColorSelect = $("tagColorSelect");
+    const editorStatus = $("editorStatus");
+    const btnTransposeDown = $("btnTransposeDown");
+    const btnTransposeUp = $("btnTransposeUp");
+    const btnPreviewSong = $("btnPreviewSong");
+    const btnDeleteSong = $("btnDeleteSong");
+    const btnSaveSongHeader = $("btnSaveSongHeader");
+    const btnNewSongMini = $("btnNewSong-mini");
+    const songScreenTitle = $("songScreenTitle");
+    const songScreenSubtitle = $("songScreenSubtitle");
+
+    const viewerTitleChip = $("viewerTitleChip");
+    const viewerArtistChip = $("viewerArtistChip");
+    const viewerKeyChip = $("viewerKeyChip");
+    const viewerBpmChip = $("viewerBpmChip");
+    const songView = $("songView");
+    const songViewPre = $("songViewPre");
+    const btnOpenFullscreen = $("btnOpenFullscreen");
+    const btnFontMinus = $("btnFontMinus");
+    const btnFontPlus = $("btnFontPlus");
+    const btnProjectLyrics = $("btnProjectLyrics");
+
+    const setlistSelect = $("setlistSelect");
+    const setlistNameInput = $("setlistNameInput");
+    const setlistSongsContainer = $("setlistSongsContainer");
+    const setlistPreviewContainer = $("setlistPreviewContainer");
+    const btnNewSetlist = $("btnNewSetlist");
+    const btnSaveSetlist = $("btnSaveSetlist");
+    const btnDeleteSetlist = $("btnDeleteSetlist");
+
+    const metronomeCircle = $("metronomeCircle");
+    const metronomeBpmInput = $("metronomeBpmInput");
+    const btnMetronomeToggle = $("btnMetronomeToggle");
+    const scrollSpeedRange = $("scrollSpeedRange");
+    const scrollSpeedLabel = $("scrollSpeedLabel");
+    const btnAutoScrollToggle = $("btnAutoScrollToggle");
+    const btnPrintCurrent = $("btnPrintCurrent");
+    const btnExportJson = $("btnExportJson");
+    const btnImportJson = $("btnImportJson");
+    const jsonFileInput = $("jsonFileInput");
+    const btnGoFeatures = $("btnGoFeatures");
+
+    const btnResetAll = $("btnResetAll");
+
+    const fsOverlay = $("fsOverlay");
+    const fsTitle = $("fsTitle");
+    const fsSubtitle = $("fsSubtitle");
+    const fsSongBody = $("fsSongBody");
+    const fsPre = $("fsPre");
+    const fsKeyChip = $("fsKeyChip");
+    const fsBpmChip = $("fsBpmChip");
+    const fsCloseBtn = $("fsCloseBtn");
+    const fsFontMinus = $("fsFontMinus");
+    const fsFontPlus = $("fsFontPlus");
+    const fsScrollToggle = $("fsScrollToggle");
+    const fsStatus = $("fsStatus");
+
+    const featMetronomeToggle = $("featMetronomeToggle");
+    const featAutoscrollToggle = $("featAutoscrollToggle");
+    const featChordPreviewToggle = $("featChordPreviewToggle");
+    const featLyricsProjectionToggle = $("featLyricsProjectionToggle");
+    const featRecorderToggle = $("featRecorderToggle");
+    const featEarToggle = $("featEarToggle");
+
+    const toolsMetronomeBlock = $("toolsMetronomeBlock");
+    const toolsAutoscrollBlock = $("toolsAutoscrollBlock");
+    const toolsEarBlock = $("toolsEarBlock");
+
+    const bibleBookInput = $("bibleBookInput");
+    const bibleChapterInput = $("bibleChapterInput");
+    const bibleVerseInput = $("bibleVerseInput");
+    const btnShowVerse = $("btnShowVerse");
+    const btnProjectVerse = $("btnProjectVerse");
+    const bibleVerseText = $("bibleVerseText");
+    const btnLoadBibleJson = $("btnLoadBibleJson");
+    const bibleJsonFileInput = $("bibleJsonFileInput");
+
+    const btnEarToggle = $("btnEarToggle");
+    const earStatus = $("earStatus");
+    const earKeyLabel = $("earKeyLabel");
+
+    function showScreen(name) {
+      [screenLibrary, screenSong, screenSetlists, screenTools, screenFeatures].forEach(s => s.classList.remove("active"));
+      if (name === "library") screenLibrary.classList.add("active");
+      if (name === "song") screenSong.classList.add("active");
+      if (name === "setlists") screenSetlists.classList.add("active");
+      if (name === "tools") screenTools.classList.add("active");
+      if (name === "features") screenFeatures.classList.add("active");
+      tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.screen === name));
+    }
+
+    tabButtons.forEach(btn => btn.addEventListener("click", () => showScreen(btn.dataset.screen)));
+    btnGoFeatures.addEventListener("click", () => showScreen("features"));
+
+    function renderSongList() {
+      const q = (searchInput.value || "").toLowerCase();
+      songListEl.innerHTML = "";
+      const filtered = songs.filter(song => {
+        if (!q) return true;
+        const hay = `${song.title} ${song.artist} ${song.key} ${song.tags.join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+      libraryCountLabel.textContent = songs.length + " piesní";
+      if (!filtered.length) {
+        const p = createEl("div", null, songListEl);
+        p.style.fontSize = "12px";
+        p.style.color = "#9ca3c9";
+        p.textContent = "Žiadne piesne. Vytvor prvú cez „+ Nová“.";
+        return;
+      }
+      filtered.forEach(song => {
+        const card = createEl("div", "song-card", songListEl);
+        const header = createEl("div", "song-card-header", card);
+        const title = createEl("div", "song-title", header);
+        title.textContent = song.title || "(bez názvu)";
+        const btnOpen = createEl("button", "btn btn-ghost", header);
+        btnOpen.textContent = "Otvoriť";
+        btnOpen.addEventListener("click", () => openSong(song.id));
+        const meta = createEl("div", "song-meta", card);
+        meta.textContent =
+          (song.artist || "Neznámy autor") +
+          (song.key ? " • Kľúč " + song.key : "") +
+          (song.bpm ? " • " + song.bpm + " BPM" : "");
+        if (song.tags && song.tags.length) {
+          const tagsWrap = createEl("div", "song-tags", card);
+          song.tags.forEach(t => {
+            const chip = createEl("span", "tag-chip " + (song.tagColor || "blue"), tagsWrap);
+            chip.textContent = t;
+          });
+        }
+      });
+    }
+
+    function openSong(id) {
+      const song = songs.find(s => s.id === id);
+      if (!song) return;
+      currentSongId = song.id;
+      titleInput.value = song.title;
+      artistInput.value = song.artist;
+      keyInput.value = song.key;
+      bpmInput.value = song.bpm;
+      lyricsInput.value = song.lyrics;
+      tagsInput.value = song.tags.join(", ");
+      tagColorSelect.value = song.tagColor || "blue";
+      btnDeleteSong.style.display = "inline-flex";
+      editorStatus.textContent = "Upravuješ uloženú pieseň.";
+      songScreenTitle.textContent = song.title || "Pieseň";
+      songScreenSubtitle.textContent = song.artist || "Neznámy autor";
+      updateSongPreview();
+      showScreen("song");
+    }
+
+    function newSong() {
+      currentSongId = null;
+      titleInput.value = "";
+      artistInput.value = "";
+      keyInput.value = "";
+      bpmInput.value = "";
+      lyricsInput.value = "";
+      tagsInput.value = "";
+      tagColorSelect.value = "blue";
+      btnDeleteSong.style.display = "none";
+      editorStatus.textContent = "Nová pieseň (ešte neuložená).";
+      songScreenTitle.textContent = "Nová pieseň";
+      songScreenSubtitle.textContent = "Vyplň údaje a klikni na Uložiť.";
+      updateSongPreview();
+      showScreen("song");
+    }
+
+    function saveCurrentSong() {
+      const title = titleInput.value.trim();
+      const artist = artistInput.value.trim();
+      const key = keyInput.value.trim();
+      const bpm = bpmInput.value.trim();
+      const lyrics = lyricsInput.value;
+      const tagsRaw = tagsInput.value;
+      const tagColor = tagColorSelect.value || "blue";
+      const tags = tagsRaw.split(",").map(t => t.trim()).filter(Boolean);
+      if (!title && !lyrics.trim()) {
+        editorStatus.textContent = "Vyplň aspoň názov alebo text, aby malo zmysel to uložiť.";
+        return;
+      }
+      let song = songs.find(s => s.id === currentSongId);
+      if (!song) {
+        const id = "s_" + Date.now().toString(36);
+        song = { id, title, artist, key, bpm, lyrics, tags, tagColor };
+        songs.push(song);
+        currentSongId = id;
+        editorStatus.textContent = "Pieseň vytvorená.";
+      } else {
+        song.title = title;
+        song.artist = artist;
+        song.key = key;
+        song.bpm = bpm;
+        song.lyrics = lyrics;
+        song.tags = tags;
+        song.tagColor = tagColor;
+        editorStatus.textContent = "Zmeny uložené.";
+      }
+      saveData();
+      renderSongList();
+      updateSongPreview();
+    }
+
+    function deleteCurrentSong() {
+      if (!currentSongId) return;
+      const song = songs.find(s => s.id === currentSongId);
+      if (!song) return;
+      if (!confirm(`Naozaj chceš zmazať pieseň „${song.title || "bez názvu"}“?`)) return;
+      songs = songs.filter(s => s.id !== currentSongId);
+      setlists.forEach(sl => {
+        sl.songIds = sl.songIds.filter(id => id !== currentSongId);
+      });
+      saveData();
+      currentSongId = songs[0]?.id || null;
+      if (currentSongId) openSong(currentSongId); else newSong();
+      renderSongList();
+      renderSetlistsUI();
+    }
+
+    function updateSongPreview() {
+      const title = titleInput.value.trim();
+      const artist = artistInput.value.trim();
+      const key = keyInput.value.trim();
+      const bpm = bpmInput.value.trim();
+      const lyrics = lyricsInput.value;
+      viewerTitleChip.textContent = title || "(bez názvu)";
+      viewerArtistChip.textContent = artist ? ("Autor: " + artist) : "";
+      viewerKeyChip.textContent = key ? ("Kľúč: " + key) : "";
+      viewerBpmChip.textContent = bpm ? (bpm + " BPM") : "";
+      const html = formatLyricsToHtml(lyrics, "chord-line", "lyric-line");
+      songViewPre.innerHTML = html || `<span style="color:#9ca3c9;">Napíš text a akordy…</span>`;
+      attachChordPreviewHandlers();
+    }
+
+    function changeSongViewFont(delta) {
+      const current = parseInt(songView.dataset.fontSize || "15", 10);
+      let next = current + delta;
+      if (next < 10) next = 10;
+      if (next > 36) next = 36;
+      songView.dataset.fontSize = next;
+      songView.style.fontSize = next + "px";
+    }
+
+    let fsScrollOn = false;
+    let fsScrollInterval = null;
+
+    function openFullscreen() {
+      if (!titleInput.value.trim() && !lyricsInput.value.trim()) {
+        alert("Najprv vyplň alebo otvor pieseň.");
+        return;
+      }
+      const title = titleInput.value.trim() || "(bez názvu)";
+      const artist = artistInput.value.trim();
+      const key = keyInput.value.trim();
+      const bpm = bpmInput.value.trim();
+      const lyrics = lyricsInput.value;
+      fsTitle.textContent = title;
+      const subParts = [];
+      if (artist) subParts.push(artist);
+      if (key) subParts.push("Kľúč " + key);
+      if (bpm) subParts.push(bpm + " BPM");
+      fsSubtitle.textContent = subParts.join(" • ") || "Neznámy autor";
+      fsKeyChip.textContent = "Kľúč: " + (key || "–");
+      fsBpmChip.textContent = "BPM: " + (bpm || "–");
+      const html = formatLyricsToHtml(lyrics, "fs-chord-line", "fs-lyric-line");
+      fsPre.innerHTML = html || `<span class="fs-lyric-line">Žiadny text.</span>`;
+      fsOverlay.classList.add("active");
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function closeFullscreen() {
+      fsOverlay.classList.remove("active");
+      stopFsScroll();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function changeFsFont(delta) {
+      const current = parseInt(fsSongBody.dataset.fontSize || "22", 10);
+      let next = current + delta;
+      if (next < 12) next = 12;
+      if (next > 52) next = 52;
+      fsSongBody.dataset.fontSize = next;
+      fsSongBody.style.fontSize = next + "px";
+    }
+
+    function startFsScroll() {
+      if (!featAutoscrollToggle.checked) {
+        alert("Autoscroll je vypnutý v Features.");
+        return;
+      }
+      fsScrollOn = true;
+      fsScrollToggle.textContent = "⏸ Autoscroll: Zap.";
+      fsStatus.textContent = "Autoscroll: zapnutý";
+      const speedFactor = parseInt(scrollSpeedRange.value || "35", 10);
+      const pxPerStep = 0.5 + speedFactor / 40;
+      fsScrollInterval = setInterval(() => {
+        fsSongBody.scrollTop += pxPerStep;
+        if (fsSongBody.scrollTop + fsSongBody.clientHeight >= fsSongBody.scrollHeight - 2) {
+          fsSongBody.scrollTop = 0;
+        }
+      }, 20);
+    }
+
+    function stopFsScroll() {
+      fsScrollOn = false;
+      fsScrollToggle.textContent = "▶ Autoscroll: Vyp.";
+      fsStatus.textContent = "Autoscroll: vypnutý";
+      if (fsScrollInterval) clearInterval(fsScrollInterval);
+      fsScrollInterval = null;
+    }
+
+    function toggleFsScroll() {
+      if (fsScrollOn) stopFsScroll(); else startFsScroll();
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) {
+        fsOverlay.classList.remove("active");
+        stopFsScroll();
+      }
+    });
+
+    function openLyricsProjectionWindow() {
+      if (!featLyricsProjectionToggle.checked) {
+        alert("Lyrics projection je vypnutý v Features.");
+        return;
+      }
+      const lyrics = lyricsInput.value || "";
+      const lines = lyrics.split(/\r?\n/);
+      const lyricsOnly = lines.filter(line => !isChordLine(line)).join("\n");
+      const w = window.open("", "_blank");
+      if (!w) return alert("Prehliadač zablokoval popup.");
+      w.document.write(`
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Lyrics projection</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body {
+              margin: 0;
+              background: radial-gradient(circle at top, #111a5a, #050513);
+              color: #ffffff;
+              font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+              display:flex;
+              justify-content:center;
+              align-items:center;
+              min-height:100vh;
+            }
+            .lyrics {
+              max-width: 960px;
+              padding: 20px;
+              font-size: 32px;
+              line-height: 1.6;
+              text-align: center;
+              white-space: pre-wrap;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="lyrics">${lyricsOnly.replace(/</g,"&lt;")}</div>
+        </body>
+        </html>
+      `);
+      w.document.close();
+    }
+
+    function renderSetlistsUI() {
+      setlistSelect.innerHTML = "";
+      setlists.forEach(sl => {
+        const opt = document.createElement("option");
+        opt.value = sl.id;
+        opt.textContent = sl.name;
+        setlistSelect.appendChild(opt);
+      });
+      if (!setlists.length) {
+        setlistSelect.innerHTML = "<option value=''>Žiadny setlist</option>";
+        setlistNameInput.value = "";
+        setlistSongsContainer.innerHTML = "<div class='small-text'>Najprv vytvor setlist.</div>";
+        setlistPreviewContainer.innerHTML = "";
+        return;
+      }
+      if (!currentSetlistId) currentSetlistId = setlists[0].id;
+      setlistSelect.value = currentSetlistId;
+      loadSetlist(currentSetlistId);
+    }
+
+    function loadSetlist(id) {
+      const sl = setlists.find(s => s.id === id);
+      if (!sl) return;
+      currentSetlistId = sl.id;
+      setlistNameInput.value = sl.name;
+      setlistSongsContainer.innerHTML = "";
+      songs.forEach(song => {
+        const row = createEl("div", "song-card", setlistSongsContainer);
+        row.style.padding = "6px 8px";
+        const top = createEl("div", "song-card-header", row);
+        const name = createEl("div", "song-title", top);
+        name.style.fontSize = "13px";
+        name.textContent = song.title || "(bez názvu)";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = sl.songIds.includes(song.id);
+        chk.addEventListener("change", () => {
+          if (chk.checked) {
+            if (!sl.songIds.includes(song.id)) sl.songIds.push(song.id);
+          } else {
+            sl.songIds = sl.songIds.filter(id2 => id2 !== song.id);
+          }
+          saveData();
+          renderSetlistPreview(sl);
+        });
+        top.appendChild(chk);
+        const meta = createEl("div", "song-meta", row);
+        meta.textContent = (song.artist || "Neznámy autor") + (song.key ? " • " + song.key : "");
+      });
+      renderSetlistPreview(sl);
+    }
+
+    function renderSetlistPreview(sl) {
+      setlistPreviewContainer.innerHTML = "";
+      const card = createEl("div", "setlist-card", setlistPreviewContainer);
+      const headerRow = createEl("div", null, card);
+      const nameEl = createEl("div", "setlist-name", headerRow);
+      nameEl.textContent = sl.name;
+      const countEl = createEl("div", "setlist-count", card);
+      countEl.textContent = sl.songIds.length + " piesní";
+      if (!sl.songIds.length) {
+        const empty = createEl("div", "small-text", card);
+        empty.textContent = "Pridaj piesne vyššie.";
+        return;
+      }
+      const ul = createEl("ol", null, card);
+      ul.style.paddingLeft = "18px";
+      sl.songIds.forEach(id => {
+        const song = songs.find(s => s.id === id);
+        if (!song) return;
+        const li = document.createElement("li");
+        li.textContent = (song.title || "(bez názvu)") + (song.key ? " • " + song.key : "");
+        li.style.fontSize = "12px";
+        li.style.marginBottom = "2px";
+        ul.appendChild(li);
+      });
+    }
+
+    btnNewSetlist.addEventListener("click", () => {
+      const name = prompt("Názov setlistu:");
+      if (!name) return;
+      const id = "sl_" + Date.now().toString(36);
+      const sl = { id, name, songIds: [] };
+      setlists.push(sl);
+      currentSetlistId = id;
+      saveData();
+      renderSetlistsUI();
+    });
+
+    setlistSelect.addEventListener("change", () => loadSetlist(setlistSelect.value));
+
+    btnSaveSetlist.addEventListener("click", () => {
+      const sl = setlists.find(s => s.id === currentSetlistId);
+      if (!sl) return;
+      sl.name = setlistNameInput.value.trim() || "Setlist";
+      saveData();
+      renderSetlistsUI();
+    });
+
+    btnDeleteSetlist.addEventListener("click", () => {
+      if (!currentSetlistId) return;
+      const sl = setlists.find(s => s.id === currentSetlistId);
+      if (!sl) return;
+      if (!confirm(`Zmazať setlist „${sl.name}“?`)) return;
+      setlists = setlists.filter(s => s.id !== currentSetlistId);
+      currentSetlistId = setlists[0]?.id || null;
+      saveData();
+      renderSetlistsUI();
+    });
+
+    let metronomeOn = false;
+    let metronomeInterval = null;
+    let audioCtx = null;
+
+    function startMetronome() {
+      if (!featMetronomeToggle.checked) {
+        alert("Metronóm je vypnutý v Features.");
+        return;
+      }
+      let bpm = parseInt(metronomeBpmInput.value || "100", 10);
+      if (isNaN(bpm) || bpm < 30) bpm = 30;
+      if (bpm > 260) bpm = 260;
+      metronomeBpmInput.value = bpm;
+      const intervalMs = (60 / bpm) * 1000;
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch {}
+      }
+      metronomeOn = true;
+      btnMetronomeToggle.textContent = "⏸ Stop";
+      if (metronomeInterval) clearInterval(metronomeInterval);
+      const click = () => {
+        metronomeCircle.classList.add("active");
+        setTimeout(() => metronomeCircle.classList.remove("active"), 80);
+        if (audioCtx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.value = 1000;
+          gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.09);
+        }
+      };
+      click();
+      metronomeInterval = setInterval(click, intervalMs);
+    }
+
+    function stopMetronome() {
+      metronomeOn = false;
+      btnMetronomeToggle.textContent = "▶ Štart";
+      if (metronomeInterval) clearInterval(metronomeInterval);
+      metronomeInterval = null;
+      metronomeCircle.classList.remove("active");
+    }
+
+    let viewScrollOn = false;
+    let viewScrollInterval = null;
+
+    function updateScrollSpeedLabel() {
+      const val = parseInt(scrollSpeedRange.value || "35", 10);
+      if (val < 20) scrollSpeedLabel.textContent = "Pomalé";
+      else if (val < 60) scrollSpeedLabel.textContent = "Stred";
+      else scrollSpeedLabel.textContent = "Rýchle";
+    }
+
+    function startViewScroll() {
+      if (!featAutoscrollToggle.checked) {
+        alert("Autoscroll je vypnutý v Features.");
+        return;
+      }
+      viewScrollOn = true;
+      btnAutoScrollToggle.textContent = "⏸ Autoscroll: Zap.";
+      const speedFactor = parseInt(scrollSpeedRange.value || "35", 10);
+      const pxPerStep = 0.4 + speedFactor / 45;
+      if (viewScrollInterval) clearInterval(viewScrollInterval);
+      viewScrollInterval = setInterval(() => {
+        songView.scrollTop += pxPerStep;
+        if (songView.scrollTop + songView.clientHeight >= songView.scrollHeight - 2) {
+          songView.scrollTop = 0;
+        }
+      }, 20);
+      if (fsScrollOn) {
+        stopFsScroll();
+        startFsScroll();
+      }
+    }
+
+    function stopViewScroll() {
+      viewScrollOn = false;
+      btnAutoScrollToggle.textContent = "▶ Autoscroll: Vyp.";
+      if (viewScrollInterval) clearInterval(viewScrollInterval);
+      viewScrollInterval = null;
+    }
+
+    function toggleViewScroll() {
+      if (viewScrollOn) stopViewScroll(); else startViewScroll();
+    }
+
+    function printCurrentSong() {
+      if (!lyricsInput.value.trim() && !titleInput.value.trim()) {
+        alert("Najprv vyplň alebo otvor pieseň.");
+        return;
+      }
+      const title = titleInput.value.trim() || "(bez názvu)";
+      const artist = artistInput.value.trim();
+      const key = keyInput.value.trim();
+      const bpm = bpmInput.value.trim();
+      const lyrics = lyricsInput.value || "";
+      const html = formatLyricsToHtml(lyrics, "chord-line", "lyric-line");
+      const w = window.open("", "_blank");
+      if (!w) return alert("Prehliadač zablokoval popup.");
+      w.document.write(`
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Print – ${title.replace(/</g,"&lt;")}</title>
+          <style>
+            body {
+              font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+              margin: 20px;
+              color: #000;
+            }
+            h1 { font-size: 20px; margin: 0 0 4px; }
+            h2 { font-size: 13px; margin: 0 0 12px; font-weight: 400; color: #333; }
+            .meta { font-size: 11px; margin-bottom: 10px; color: #555; }
+            pre {
+              font-family: "Menlo","SF Mono",Consolas,monospace;
+              font-size: 11px;
+              white-space: pre-wrap;
+              line-height: 1.5;
+              margin: 0;
+            }
+            .chord-line { color: #0000aa; font-weight: 600; }
+            .lyric-line { color: #000000; }
+          </style>
+        </head>
+        <body>
+          <h1>${title.replace(/</g,"&lt;")}</h1>
+          <h2>${(artist || "Neznámy autor").replace(/</g,"&lt;")}</h2>
+          <div class="meta">
+            ${key ? ("Kľúč: " + key + " • ") : ""}${bpm ? (bpm + " BPM") : ""}
+          </div>
+          <pre>${html}</pre>
+          <script>
+            window.onload = function() { window.print(); };
+          <\/script>
+        </body>
+        </html>
+      `);
+      w.document.close();
+    }
+
+    function exportJson() {
+      const data = JSON.stringify({ songs, setlists, bible: bibleData }, null, 2);
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "justchords-data.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const obj = JSON.parse(e.target.result);
+          songs = obj.songs || [];
+          setlists = obj.setlists || [];
+          if (obj.bible) bibleData = obj.bible;
+          currentSongId = songs[0]?.id || null;
+          currentSetlistId = setlists[0]?.id || null;
+          saveData();
+          renderSongList();
+          renderSetlistsUI();
+          if (currentSongId) openSong(currentSongId); else newSong();
+          alert("Import úspešný.");
+        } catch {
+          alert("Chybný JSON súbor.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // DEMO Biblia + plné API (užívateľ môže nahrať vlastný JSON)
+    let bibleData = {
+      "Ján": {
+        "3": {
+          "16": "Lebo Boh tak miloval svet, že dal svojho jednorodeného Syna, aby nezahynul nik, kto v neho verí, ale aby mal večný život.",
+          "17": "Veď Boh neposlal Syna na svet, aby svet odsúdil, ale aby sa skrze neho svet spasil."
+        }
+      },
+      "Žalm": {
+        "23": {
+          "1": "Pán je môj pastier, nič mi nechýba.",
+          "2": "Pasie ma na zelených pažitiach, vodí ma k tichým vodám."
+        }
+      }
+    };
+
+    function normalizeBookName(input) {
+      if (!input) return "";
+      const s = input.trim().toLowerCase();
+      const map = {
+        "jan": "Ján", "jn": "Ján", "j": "Ján",
+        "ž": "Žalm", "z": "Žalm", "zal": "Žalm", "zalm": "Žalm"
+      };
+      if (bibleData[input]) return input;
+      if (map[s]) return map[s];
+      const found = Object.keys(bibleData).find(b => b.toLowerCase().startsWith(s));
+      return found || input;
+    }
+
+    function getBibleVerse(bookInput, chapter, verse) {
+      const book = normalizeBookName(bookInput);
+      const ch = String(chapter);
+      const v = String(verse);
+      return bibleData[book]?.[ch]?.[v] || null;
+    }
+
+    function showBibleVerse() {
+      const book = bibleBookInput.value;
+      const chapter = parseInt(bibleChapterInput.value || "0", 10);
+      const verse = parseInt(bibleVerseInput.value || "0", 10);
+      if (!book || !chapter || !verse) {
+        bibleVerseText.textContent = "Zadaj knihu, kapitolu aj verš.";
+        return;
+      }
+      const text = getBibleVerse(book, chapter, verse);
+      if (!text) {
+        bibleVerseText.textContent = "Tento verš sa nenašiel v aktuálnom JSON. Nahraj plný preklad alebo skús demo (Jn 3,16; 3,17; Ž 23,1-2).";
+        return;
+      }
+      bibleVerseText.textContent = normalizeBookName(book) + " " + chapter + ", " + verse + ": " + text;
+    }
+
+    function projectBibleVerse() {
+      const book = bibleBookInput.value;
+      const chapter = parseInt(bibleChapterInput.value || "0", 10);
+      const verse = parseInt(bibleVerseInput.value || "0", 10);
+      if (!book || !chapter || !verse) {
+        alert("Zadaj knihu, kapitolu a verš.");
+        return;
+      }
+      const text = getBibleVerse(book, chapter, verse);
+      if (!text) {
+        alert("Tento verš sa nenašiel v aktuálnej Biblii (JSON).");
+        return;
+      }
+      const name = normalizeBookName(book);
+      const w = window.open("", "_blank");
+      if (!w) return alert("Prehliadač zablokoval popup.");
+      w.document.write(`
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>${name} ${chapter}, ${verse}</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body {
+              margin: 0;
+              background: radial-gradient(circle at top, #111a5a, #050513);
+              color: #ffffff;
+              font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+              display:flex;
+              justify-content:center;
+              align-items:center;
+              min-height:100vh;
+            }
+            .verse {
+              max-width: 960px;
+              padding: 20px;
+              font-size: 32px;
+              line-height: 1.6;
+              text-align: center;
+              white-space: pre-wrap;
+            }
+            .ref {
+              font-size: 20px;
+              margin-bottom: 12px;
+              opacity: 0.8;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="verse">
+            <div class="ref">${name} ${chapter}, ${verse}</div>
+            <div>${text.replace(/</g,"&lt;")}</div>
+          </div>
+        </body>
+        </html>
+      `);
+      w.document.close();
+    }
+
+    function loadBibleJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const obj = JSON.parse(e.target.result);
+          bibleData = obj;
+          saveData();
+          alert("Biblia (JSON) načítaná. Teraz môžeš používať všetky knihy.");
+        } catch {
+          alert("Chybný Biblický JSON súbor.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function attachChordPreviewHandlers() {
+      if (!featChordPreviewToggle.checked) return;
+      const pre = songViewPre;
+      const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT, null);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      const chordRegex = /\b([A-G][#b]?(m|maj7|m7|sus2|sus4|dim|aug|add9|7|9|11|13)?(?:\/[A-G][#b]?)?)\b/g;
+      nodes.forEach(node => {
+        const text = node.nodeValue;
+        if (!chordRegex.test(text)) return;
+        const span = document.createElement("span");
+        let lastIndex = 0;
+        chordRegex.lastIndex = 0;
+        let m;
+        while ((m = chordRegex.exec(text)) !== null) {
+          const before = text.slice(lastIndex, m.index);
+          if (before) span.appendChild(document.createTextNode(before));
+          const chordSpan = document.createElement("span");
+          chordSpan.textContent = m[1];
+          chordSpan.style.cursor = "pointer";
+          chordSpan.style.textDecoration = "underline dotted";
+          chordSpan.style.textDecorationThickness = "1px";
+          chordSpan.addEventListener("click", () => playChordPreview(m[1]));
+          span.appendChild(chordSpan);
+          lastIndex = chordRegex.lastIndex;
+        }
+        const after = text.slice(lastIndex);
+        if (after) span.appendChild(document.createTextNode(after));
+        node.parentNode.replaceChild(span, node);
+      });
+    }
+
+    let chordAudioCtx = null;
+
+    function playChordPreview(chordName) {
+      if (!featChordPreviewToggle.checked) return;
+      if (!chordAudioCtx) {
+        try { chordAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        catch { return; }
+      }
+      const baseFreqMap = {
+        C: 261.63, "C#": 277.18, Db: 277.18, D: 293.66, "D#": 311.13, Eb: 311.13,
+        E: 329.63, F: 349.23, "F#": 369.99, Gb: 369.99, G: 392.00, "G#": 415.30,
+        Ab: 415.30, A: 440.00, "A#": 466.16, Bb: 466.16, B: 493.88
+      };
+      const m = /^([A-G][#b]?)/.exec(chordName);
+      if (!m) return;
+      const root = m[1];
+      const base = baseFreqMap[root];
+      if (!base) return;
+      const freqs = [base, base * 1.25, base * 1.5];
+      freqs.forEach(f => {
+        const osc = chordAudioCtx.createOscillator();
+        const gain = chordAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = f;
+        gain.gain.setValueAtTime(0.0, chordAudioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.03, chordAudioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, chordAudioCtx.currentTime + 0.8);
+        osc.connect(gain);
+        gain.connect(chordAudioCtx.destination);
+        osc.start();
+        osc.stop(chordAudioCtx.currentTime + 0.85);
+      });
+    }
+
+    // EAR (mikrofón + jednoduchá detekcia tónu)
+    let earAudioCtx = null;
+    let earAnalyser = null;
+    let earSource = null;
+    let earMicStream = null;
+    let earRunning = false;
+
+    function startEar() {
+      if (!featEarToggle.checked) {
+        alert("Ear je vypnutý v Features.");
+        return;
+      }
+      if (earRunning) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Prehliadač nepodporuje mikrofón API.");
+        return;
+      }
+      earStatus.textContent = "Žiadosť o mikrofón…";
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        earMicStream = stream;
+        earAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        earAnalyser = earAudioCtx.createAnalyser();
+        earAnalyser.fftSize = 2048;
+        earSource = earAudioCtx.createMediaStreamSource(stream);
+        earSource.connect(earAnalyser);
+        earRunning = true;
+        btnEarToggle.textContent = "👂 EAR – Stop";
+        earStatus.textContent = "Analyzujem zvuk… hraj jeden tón alebo akord.";
+        earLoop();
+      }).catch(() => {
+        earStatus.textContent = "Mikrofón zamietnutý.";
+      });
+    }
+
+    function stopEar() {
+      earRunning = false;
+      btnEarToggle.textContent = "👂 EAR – Štart";
+      earStatus.textContent = "Mikrofón vypnutý.";
+      if (earMicStream) {
+        earMicStream.getTracks().forEach(t => t.stop());
+        earMicStream = null;
+      }
+      if (earAudioCtx) {
+        earAudioCtx.close().catch(() => {});
+        earAudioCtx = null;
+        earAnalyser = null;
+        earSource = null;
+      }
+    }
+
+    function earLoop() {
+      if (!earRunning || !earAnalyser) return;
+      const bufferLength = earAnalyser.fftSize;
+      const data = new Float32Array(bufferLength);
+      earAnalyser.getFloatTimeDomainData(data);
+
+      const freq = autoCorrelate(data, earAudioCtx.sampleRate || 44100);
+      if (freq > 0) {
+        const noteInfo = frequencyToNote(freq);
+        if (noteInfo) {
+          earKeyLabel.textContent = "Aktuálna tónina (približne): " + noteInfo.note;
+        }
+      }
+      requestAnimationFrame(earLoop);
+    }
+
+    function autoCorrelate(buf, sampleRate) {
+      let SIZE = buf.length;
+      let MAX_SAMPLES = Math.floor(SIZE / 2);
+      let bestOffset = -1;
+      let bestCorrelation = 0;
+      let rms = 0;
+      for (let i = 0; i < SIZE; i++) {
+        const val = buf[i];
+        rms += val * val;
+      }
+      rms = Math.sqrt(rms / SIZE);
+      if (rms < 0.01) return -1;
+      let lastCorrelation = 1;
+      for (let offset = 1; offset < MAX_SAMPLES; offset++) {
+        let correlation = 0;
+        for (let i = 0; i < MAX_SAMPLES; i++) {
+          correlation += Math.abs((buf[i]) - (buf[i + offset]));
+        }
+        correlation = 1 - (correlation / MAX_SAMPLES);
+        if (correlation > 0.9 && correlation > lastCorrelation) {
+          bestCorrelation = correlation;
+          bestOffset = offset;
+        }
+        lastCorrelation = correlation;
+      }
+      if (bestCorrelation > 0.9 && bestOffset !== -1) {
+        const freq = sampleRate / bestOffset;
+        return freq;
+      }
+      return -1;
+    }
+
+    function frequencyToNote(freq) {
+      if (!freq || freq <= 0) return null;
+      const noteNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+      const noteNumber = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
+      const rounded = Math.round(noteNumber);
+      const noteIndex = (rounded + 12) % 12;
+      const note = noteNames[noteIndex];
+      return { note, midi: rounded, freq };
+    }
+
+    searchInput.addEventListener("input", renderSongList);
+    btnNewSongMini.addEventListener("click", newSong);
+    btnSaveSongHeader.addEventListener("click", saveCurrentSong);
+    btnTransposeDown.addEventListener("click", () => { lyricsInput.value = transposeLyrics(lyricsInput.value, -1); updateSongPreview(); });
+    btnTransposeUp.addEventListener("click", () => { lyricsInput.value = transposeLyrics(lyricsInput.value, +1); updateSongPreview(); });
+    lyricsInput.addEventListener("input", updateSongPreview);
+    titleInput.addEventListener("input", updateSongPreview);
+    artistInput.addEventListener("input", updateSongPreview);
+    keyInput.addEventListener("input", updateSongPreview);
+    bpmInput.addEventListener("input", updateSongPreview);
+    btnPreviewSong.addEventListener("click", () => { updateSongPreview(); songView.scrollTop = 0; });
+    btnDeleteSong.addEventListener("click", deleteCurrentSong);
+    btnOpenFullscreen.addEventListener("click", openFullscreen);
+    fsCloseBtn.addEventListener("click", closeFullscreen);
+    fsFontMinus.addEventListener("click", () => changeFsFont(-2));
+    fsFontPlus.addEventListener("click", () => changeFsFont(+2));
+    fsScrollToggle.addEventListener("click", toggleFsScroll);
+    btnFontMinus.addEventListener("click", () => changeSongViewFont(-2));
+    btnFontPlus.addEventListener("click", () => changeSongViewFont(+2));
+    btnProjectLyrics.addEventListener("click", openLyricsProjectionWindow);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && fsOverlay.classList.contains("active")) closeFullscreen(); });
+    btnMetronomeToggle.addEventListener("click", () => { if (metronomeOn) stopMetronome(); else startMetronome(); });
+    scrollSpeedRange.addEventListener("input", () => { updateScrollSpeedLabel(); if (viewScrollOn) { stopViewScroll(); startViewScroll(); } if (fsScrollOn) { stopFsScroll(); startFsScroll(); } });
+    btnAutoScrollToggle.addEventListener("click", toggleViewScroll);
+    btnPrintCurrent.addEventListener("click", printCurrentSong);
+    btnExportJson.addEventListener("click", exportJson);
+    btnImportJson.addEventListener("click", () => jsonFileInput.click());
+    jsonFileInput.addEventListener("change", e => { const file = e.target.files[0]; if (file) importJsonFile(file); jsonFileInput.value = ""; });
+    btnResetAll.addEventListener("click", () => { if (!confirm("NAOZAJ chceš vymazať všetky piesne a setlisty?")) return; localStorage.removeItem(STORAGE_KEY); location.reload(); });
+
+    btnShowVerse.addEventListener("click", showBibleVerse);
+    btnProjectVerse.addEventListener("click", projectBibleVerse);
+    btnLoadBibleJson.addEventListener("click", () => bibleJsonFileInput.click());
+    bibleJsonFileInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) loadBibleJsonFile(file);
+      bibleJsonFileInput.value = "";
+    });
+
+    featMetronomeToggle.addEventListener("change", () => {
+      toolsMetronomeBlock.style.display = featMetronomeToggle.checked ? "flex" : "none";
+      if (!featMetronomeToggle.checked && metronomeOn) stopMetronome();
+    });
+    featAutoscrollToggle.addEventListener("change", () => {
+      toolsAutoscrollBlock.style.display = featAutoscrollToggle.checked ? "flex" : "none";
+      if (!featAutoscrollToggle.checked) { stopViewScroll(); stopFsScroll(); }
+    });
+    featChordPreviewToggle.addEventListener("change", updateSongPreview);
+    featLyricsProjectionToggle.addEventListener("change", () => {});
+    featRecorderToggle.addEventListener("change", () => {});
+    featEarToggle.addEventListener("change", () => {
+      toolsEarBlock.style.display = featEarToggle.checked ? "flex" : "none";
+      if (!featEarToggle.checked && earRunning) stopEar();
+    });
+
+    btnEarToggle.addEventListener("click", () => {
+      if (earRunning) stopEar(); else startEar();
+    });
+
+    loadData();
+    renderSongList();
+    renderSetlistsUI();
+    if (currentSongId) openSong(currentSongId); else newSong();
+    updateScrollSpeedLabel();
+    // načítaj biblické dáta z LocalStorage ak existujú
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const obj = JSON.parse(saved);
+        if (obj.bible) bibleData = obj.bible;
+      } catch {}
+    }
+  </script>
+</body>
+</html>
